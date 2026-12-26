@@ -55,7 +55,10 @@ export type ContentKey = keyof typeof CONTENT
 type ValueOf<F> = F extends { type: 'pairs' } ? Pair[] : string
 export type Content = {
   [K in ContentKey]: { [F in (typeof CONTENT)[K]['fields'][number] as F['name']]: ValueOf<F> }
-} & { network: { stops: { code: string; role: 'from' | 'to' | 'both' }[] } }
+} & {
+  network: { stops: { code: string; role: 'from' | 'to' | 'both' }[] }
+  sample: boolean
+}
 
 /** "Title: text" on each line. */
 export const pairsToText = (pairs: Pair[]) => pairs.map((p) => (p.text ? `${p.title}: ${p.text}` : p.title)).join('\n')
@@ -67,12 +70,13 @@ export const textToPairs = (text: string): Pair[] =>
 
 /** Fills gaps, so a page never breaks because a field was not saved yet. */
 export function completeContent(rows: { key: string; value: Record<string, unknown> }[]): Content {
-  const result: Record<string, Record<string, unknown>> = {}
+  const result: Record<string, Record<string, unknown>> & { sample?: boolean } = {}
   for (const [key, group] of Object.entries(CONTENT)) {
     const saved = rows.find((row) => row.key === key)?.value ?? {}
     result[key] = Object.fromEntries(group.fields.map((f) => [f.name, saved[f.name] ?? (f.type === 'pairs' ? [] : '')]))
   }
   const network = rows.find((row) => row.key === 'network')?.value as Content['network'] | undefined
   result.network = { stops: network?.stops ?? [] }
+  result.sample = rows.find((row) => row.key === 'sample')?.value.enabled === true
   return result as unknown as Content
 }

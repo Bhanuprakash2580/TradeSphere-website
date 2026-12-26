@@ -6,7 +6,7 @@ import { isDemo, siteUrl } from '@/lib/config'
 import { getContent, isPreview } from '@/lib/site'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { company } = await getContent()
+  const { company, sample } = await getContent()
   const name = company.name || 'Import and export'
   return {
     metadataBase: new URL(siteUrl),
@@ -14,14 +14,14 @@ export async function generateMetadata(): Promise<Metadata> {
     description: company.headline,
     openGraph: { siteName: name, type: 'website', images: [{ url: '/media/ship.jpg', width: 1920, height: 1080 }] },
     twitter: { card: 'summary_large_image' },
-    robots: isDemo ? { index: false } : undefined,
+    robots: isDemo || sample ? { index: false } : undefined,
   }
 }
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
-  const { company, contact } = await getContent()
+  const { company, contact, sample } = await getContent()
   const preview = await isPreview()
-  const notice = preview ? 'Preview: drafts are included. Only you can see this.' : isDemo ? 'Sample website. Company, products and films are placeholders.' : ''
+  const notice = preview ? 'Preview: drafts are included. Only you can see this.' : isDemo || sample ? 'Sample website. Company, products and films are placeholders.' : ''
   return (
     <div className={notice ? 'has-notice' : undefined}>
       <a href="#main" className="skip">Skip to content</a>
@@ -58,7 +58,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         </div>
         <p className="wrap footer-end">© {new Date().getFullYear()} {company.name}</p>
       </footer>
-      <WhatsApp number={contact.whatsapp} sample={isDemo} />
+      <WhatsApp number={contact.whatsapp} sample={isDemo || sample} />
     </div>
   )
 }
